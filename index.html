@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>PS Pole Manufacturing Cost Computation</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap');
+
+:root{
+  --navy: #241a3d;
+  --navy-deep: #1a1330;
+  --lavender: #b7a4d9;
+  --lavender-light: #ede7f8;
+  --lavender-pale: #f7f4fc;
+  --gold: #c9a15a;
+  --gold-light: #e8d5a8;
+  --ink: #241a3d;
+  --good: #2f7d5f;
+  --bad: #b5453f;
+  --white: #ffffff;
+}
+
+*{box-sizing:border-box;}
+body{margin:0;font-family:'Inter',sans-serif;color:var(--ink);background:transparent;-webkit-text-size-adjust:100%;}
+
+.wrap{max-width:1180px;margin:0 auto;padding:0 14px;}
+
+.header{
+  background:linear-gradient(135deg,var(--navy) 0%,var(--navy-deep) 100%);
+  border-radius:14px;
+  padding:28px 32px;
+  color:var(--white);
+  position:relative;
+  overflow:hidden;
+  margin-bottom:18px;
+}
+.header::after{
+  content:"";
+  position:absolute; right:-40px; top:-40px; width:180px; height:180px;
+  border:2px solid rgba(201,161,90,0.25); border-radius:50%;
+}
+.header::before{
+  content:"";
+  position:absolute; right:20px; bottom:-60px; width:120px; height:120px;
+  border:2px solid rgba(201,161,90,0.18); border-radius:50%;
+}
+.header h1{
+  font-family:'Playfair Display',serif; font-weight:900; font-size:26px; margin:0 0 4px 0; letter-spacing:0.3px;
+}
+.header h2{
+  font-family:'Playfair Display',serif; font-weight:600; font-size:15px; margin:0; color:var(--gold-light); letter-spacing:1.5px; text-transform:uppercase;
+}
+.gold-rule{height:2px;width:64px;background:var(--gold);margin:12px 0 0 0;}
+
+.tabs{display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap;}
+.tab-btn{
+  border:none; background:var(--lavender-light); color:var(--navy); padding:10px 18px; border-radius:9px;
+  font-family:'Inter',sans-serif; font-weight:600; font-size:13.5px; cursor:pointer; transition:all .15s ease;
+}
+.tab-btn.active{background:var(--navy); color:var(--white);}
+.tab-btn:hover:not(.active){background:var(--lavender);}
+
+.panel{display:none;}
+.panel.active{display:block;}
+
+.card{
+  background:var(--white); border:1px solid var(--lavender-light); border-radius:14px; padding:22px; margin-bottom:18px;
+  box-shadow:0 2px 10px rgba(36,26,61,0.05);
+}
+.card h3{
+  font-family:'Playfair Display',serif; font-size:17px; margin:0 0 14px 0; color:var(--navy); font-weight:700;
+}
+
+.selector-row{
+  background:linear-gradient(135deg,var(--navy) 0%,var(--navy-deep) 100%);
+  border-radius:14px; padding:22px; display:grid; grid-template-columns:repeat(2,1fr); gap:18px; margin-bottom:18px;
+}
+.selector-field label{color:var(--gold-light); font-size:12px; text-transform:uppercase; letter-spacing:1px; font-weight:600; display:block; margin-bottom:6px;}
+.selector-field select{
+  width:100%; padding:10px 12px; border-radius:8px; border:none; background:var(--lavender-light); color:var(--navy);
+  font-family:'Inter',sans-serif; font-weight:600; font-size:14px; cursor:pointer;
+}
+
+table{width:100%; border-collapse:collapse; font-size:13.5px;}
+th{
+  background:var(--navy); color:var(--white); text-align:left; padding:10px 12px; font-weight:600; font-size:12.5px; text-transform:uppercase; letter-spacing:0.4px;
+}
+td{padding:8px 12px; border-bottom:1px solid var(--lavender-light);}
+tr:nth-child(even) td{background:var(--lavender-pale);}
+input[type=number]{
+  width:100%; padding:6px 8px; border:1px solid var(--lavender); border-radius:6px; font-family:'Inter',sans-serif; font-size:13.5px; font-variant-numeric:tabular-nums;
+}
+td select{
+  width:100%; padding:6px 8px; border:1px solid var(--lavender); border-radius:6px; font-family:'Inter',sans-serif; font-size:13.5px; color:var(--navy); background:#fff; cursor:pointer;
+}
+.uom-tag{color:#6b6080; font-size:12px;}
+.value-cell{font-weight:700; color:var(--navy); font-variant-numeric:tabular-nums;}
+
+.total-strip{
+  display:flex; justify-content:space-between; align-items:center; background:var(--lavender-light); border-radius:10px; padding:16px 20px; margin-top:14px;
+}
+.total-strip .lbl{font-weight:600; color:var(--navy); font-size:14px;}
+.total-strip .amt{font-family:'Playfair Display',serif; font-weight:900; font-size:24px; color:var(--navy);}
+
+.btn{
+  border:none; padding:11px 22px; border-radius:9px; font-weight:700; font-size:13.5px; cursor:pointer; font-family:'Inter',sans-serif;
+}
+.btn-primary{background:var(--gold); color:var(--navy-deep);}
+.btn-primary:hover{background:var(--gold-light);}
+.btn-secondary{background:var(--lavender-light); color:var(--navy);}
+.btn-secondary:hover{background:var(--lavender);}
+.btn-row{display:flex; gap:10px; margin-top:14px; align-items:center;}
+.save-msg{font-size:12.5px; color:var(--good); font-weight:600;}
+
+.grid-2{display:grid; grid-template-columns:1.3fr 1fr; gap:18px;}
+.chart-box{position:relative; height:260px;}
+
+.badge{font-size:11px; padding:2px 9px; border-radius:20px; font-weight:700;}
+.badge-good{background:#e2f2ea; color:var(--good);}
+.badge-bad{background:#fbe6e4; color:var(--bad);}
+
+.note{font-size:12px; color:#6b6080; margin-top:10px; line-height:1.5;}
+.filter-row{display:flex; gap:12px; align-items:center; margin-bottom:14px;}
+.filter-row select{padding:8px 12px; border-radius:8px; border:1px solid var(--lavender); font-family:'Inter',sans-serif; font-weight:600; color:var(--navy);}
+
+.sync-bar{background:#fff; border:1px solid var(--lavender); border-radius:12px; padding:12px 16px; margin-bottom:16px;}
+.sync-status-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+.sync-dot{width:9px; height:9px; border-radius:50%; background:#b5453f; flex-shrink:0;}
+.sync-dot.connected{background:var(--good);}
+.sync-status-text{font-size:13px; font-weight:600; color:var(--navy); flex:1;}
+.sync-toggle-btn{background:none; border:none; color:var(--navy); text-decoration:underline; font-size:12.5px; font-weight:600; cursor:pointer; font-family:'Inter',sans-serif;}
+.sync-settings{margin-top:12px; padding-top:12px; border-top:1px solid var(--lavender-light);}
+.sync-settings input[type=text]{font-size:13px;}
+
+@media (max-width:720px){
+  .selector-row{grid-template-columns:1fr; padding:16px; gap:12px;}
+  .grid-2{grid-template-columns:1fr;}
+  .header{padding:16px !important; margin-bottom:10px;}
+  .header h1{font-size:18px;}
+  .header h2{font-size:11px !important;}
+  .pdf-btn-row{margin-bottom:6px;}
+  .tabs{margin-bottom:10px;}
+  .card{padding:14px;}
+  .card h3{font-size:15px;}
+  table{font-size:12px;}
+  th, td{padding:7px 6px;}
+  .table-scroll{overflow-x:auto; -webkit-overflow-scrolling:touch;}
+  .table-scroll table{min-width:480px;}
+  .btn-row{flex-wrap:wrap;}
+  .btn, .btn-pdf{width:100%; text-align:center;}
+  .btn-row .btn{width:auto; flex:1 1 auto;}
+  .pdf-btn-row{justify-content:stretch;}
+  .pdf-btn-row .btn-pdf{width:100%;}
+  .total-strip{flex-wrap:wrap; gap:6px;}
+  .total-strip .amt{font-size:19px;}
+  .sync-status-row{gap:6px;}
+  .sync-settings div[style*="display:flex"]{flex-direction:column;}
+  .filter-row{flex-wrap:wrap;}
+}
+
+.pdf-btn-row{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px;}
+.btn-pdf{
+  border:1px solid var(--navy); background:var(--white); color:var(--navy); padding:9px 16px; border-radius:8px;
+  font-family:'Inter',sans-serif; font-weight:600; font-size:13.5px; cursor:pointer;
+}
+.btn-pdf:hover{background:var(--lavender-light);}
+
+/* ---------- PRINT / PDF STYLE (plain, colorless, Excel-like) ---------- */
+@media print{
+  @page{ margin:14mm; }
+  body{ background:#fff !important; }
+  .sync-bar, .tabs, .pdf-btn-row, .btn, .btn-row, td button{ display:none !important; }
+  td select{
+    -webkit-appearance:none; appearance:none; border:none !important; background:transparent !important;
+    color:#000 !important; padding:0 !important; font-size:10.5px !important; width:100%;
+    pointer-events:none;
+  }
+  .header{
+    background:#fff !important; color:#000 !important; border:none !important; border-radius:0 !important;
+    padding:0 0 10px 0 !important; box-shadow:none !important;
+  }
+  .header::before, .header::after{ display:none !important; }
+  .header h1{ color:#000 !important; font-size:20px !important; }
+  .header h2{ color:#000 !important; font-size:12px !important; letter-spacing:1px !important; }
+  .gold-rule{ background:#000 !important; }
+
+  .panel{ display:block !important; }
+  .panel#panel-compare{ display:none !important; }
+
+  .selector-row{
+    background:#fff !important; border:1px solid #000 !important; border-radius:0 !important;
+    display:flex !important; gap:0 !important; padding:0 !important; margin-bottom:14px !important;
+  }
+  .selector-field{ flex:1; border-right:1px solid #000; padding:6px 10px; }
+  .selector-field:last-child{ border-right:none; }
+  .selector-field label{ color:#000 !important; font-size:10px !important; }
+  .selector-field select{
+    background:#fff !important; color:#000 !important; border:none !important; padding:2px 0 !important;
+    font-size:12px !important; -webkit-appearance:none; appearance:none;
+  }
+
+  .card{
+    border:none !important; box-shadow:none !important; padding:0 !important; margin-bottom:16px !important;
+    break-inside:avoid;
+  }
+  .card h3{ color:#000 !important; font-size:13px !important; border-bottom:1px solid #000; padding-bottom:4px; }
+
+  table{ border-collapse:collapse !important; width:100% !important; }
+  th{
+    background:#eee !important; color:#000 !important; border:1px solid #000 !important;
+    font-size:10.5px !important; -webkit-print-color-adjust:exact; print-color-adjust:exact;
+  }
+  td{ border:1px solid #000 !important; color:#000 !important; font-size:10.5px !important; }
+  tr:nth-child(even) td{ background:#fff !important; }
+  td input[type=number]{
+    border:none !important; background:transparent !important; color:#000 !important; padding:0 !important;
+    text-align:right; font-size:10.5px !important;
+  }
+  .uom-tag{ color:#000 !important; }
+  .value-cell{ color:#000 !important; }
+
+  .total-strip{
+    background:#eee !important; border:1px solid #000 !important; border-radius:0 !important;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;
+  }
+  .total-strip .lbl, .total-strip .amt{ color:#000 !important; }
+
+  .note{ color:#000 !important; }
+}
+
+/* ---------- Same plain/colorless styling as above, but toggled by a class
+   so it can be applied while html2canvas captures the page for PDF export
+   (canvas capture does not honor @media print) ---------- */
+body.generating-pdf{ background:#fff !important; }
+body.generating-pdf .sync-bar, body.generating-pdf .tabs, body.generating-pdf .pdf-btn-row,
+body.generating-pdf .btn, body.generating-pdf .btn-row, body.generating-pdf td button{ display:none !important; }
+body.generating-pdf td select{
+  -webkit-appearance:none; appearance:none; border:none !important; background:transparent !important;
+  color:#000 !important; padding:0 !important; font-size:10.5px !important; width:100%;
+  pointer-events:none;
+}
+body.generating-pdf .header{
+  background:#fff !important; color:#000 !important; border:none !important; border-radius:0 !important;
+  padding:0 0 10px 0 !important; box-shadow:none !important;
+}
+body.generating-pdf .header::before, body.generating-pdf .header::after{ display:none !important; }
+body.generating-pdf .header h1{ color:#000 !important; font-size:20px !important; }
+body.generating-pdf .header h2{ color:#000 !important; font-size:12px !important; letter-spacing:1px !important; }
+body.generating-pdf .gold-rule{ background:#000 !important; }
+
+body.generating-pdf .panel{ display:block !important; }
+body.generating-pdf .panel#panel-compare{ display:none !important; }
+
+body.generating-pdf .selector-row{
+  background:#fff !important; border:1px solid #000 !important; border-radius:0 !important;
+  display:flex !important; gap:0 !important; padding:0 !important; margin-bottom:14px !important;
+}
+body.generating-pdf .selector-field{ flex:1; border-right:1px solid #000; padding:6px 10px; }
+body.generating-pdf .selector-field:last-child{ border-right:none; }
+body.generating-pdf .selector-field label{ color:#000 !important; font-size:10px !important; }
+body.generating-pdf .selector-field select{
+  background:#fff !important; color:#000 !important; border:none !important; padding:2px 0 !important;
+  font-size:12px !important; -webkit-appearance:none; appearance:none;
+}
+
+body.generating-pdf .card{
+  border:none !important; box-shadow:none !important; padding:0 !important; margin-bottom:16px !important;
+  break-inside:avoid;
+}
+body.generating-pdf .card h3{ color:#000 !important; font-size:13px !important; border-bottom:1px solid #000; padding-bottom:4px; }
+
+body.generating-pdf table{ border-collapse:collapse !important; width:100% !important; }
+body.generating-pdf th{
+  background:#eee !important; color:#000 !important; border:1px solid #000 !important;
+  font-size:10.5px !important; -webkit-print-color-adjust:exact; print-color-adjust:exact;
+}
+body.generating-pdf td{ border:1px solid #000 !important; color:#000 !important; font-size:10.5px !important; }
+body.generating-pdf tr:nth-child(even) td{ background:#fff !important; }
+body.generating-pdf td input[type=number]{
+  border:none !important; background:transparent !important; color:#000 !important; padding:0 !important;
+  text-align:right; font-size:10.5px !important;
+}
+body.generating-pdf .uom-tag{ color:#000 !important; }
+body.generating-pdf .value-cell{ color:#000 !important; }
+
+body.generating-pdf .total-strip{
+  background:#eee !important; border:1px solid #000 !important; border-radius:0 !important;
+  -webkit-print-color-adjust:exact; print-color-adjust:exact;
+}
+body.generating-pdf .total-strip .lbl, body.generating-pdf .total-strip .amt{ color:#000 !important; }
+
+body.generating-pdf .note{ color:#000 !important; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="header">
+    <h2>Senaka Builders (Pvt) Ltd</h2>
+    <h1>PS Pole Manufacturing Cost Computation</h1>
+    <div class="gold-rule"></div>
+  </div>
+
+  <div class="sync-bar" id="sync-bar" style="display:none;">
+    <div class="sync-status-row">
+      <span class="sync-dot" id="sync-dot"></span>
+      <span class="sync-status-text" id="sync-status-text">Using Claude's built-in storage</span>
+      <button class="sync-toggle-btn" id="sync-toggle-btn" type="button">Google Sheet Sync Settings</button>
+    </div>
+    <div class="sync-settings" id="sync-settings" style="display:none;">
+      <label style="font-size:12px;font-weight:600;color:#6b6080;">Google Apps Script Web App URL (ends in /exec)</label>
+      <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
+        <input type="text" id="sheet-url-input" placeholder="https://script.google.com/macros/s/XXXXXXXX/exec" style="flex:1;min-width:260px;padding:8px 12px;border-radius:8px;border:1px solid var(--lavender);font-family:'Inter',sans-serif;">
+        <button class="btn btn-secondary" id="sheet-test-btn" type="button">Test Connection</button>
+        <button class="btn btn-primary" id="sheet-save-btn" type="button">Save &amp; Use Sheet</button>
+        <button class="btn btn-secondary" id="sheet-disconnect-btn" type="button">Disconnect</button>
+      </div>
+      <div class="save-msg" id="sheet-sync-msg" style="display:block;margin-top:8px;"></div>
+      <div class="note">Deploy the Apps Script bridge in your Google Sheet as a Web App (Execute as: Me, Who has access: Anyone), then paste the deployed <code>/exec</code> URL above and click Save. Once connected, every save and load in this tool reads and writes directly to your Google Sheet instead of Claude's storage. Click Disconnect to go back to Claude's storage at any time — your Sheet data stays untouched either way.</div>
+    </div>
+  </div>
+
+  <div class="pdf-btn-row">
+    <div class="tabs" style="margin-bottom:0;">
+      <button class="tab-btn active" data-tab="entry">Cost Entry</button>
+    </div>
+    <button class="btn-pdf" id="download-pdf-btn" type="button">⬇ Download PDF</button>
+  </div>
+
+  <!-- ENTRY TAB -->
+  <div class="panel active" id="panel-entry">
+
+    <div class="selector-row">
+      <div class="selector-field">
+        <label>Site</label>
+        <select id="sel-site"></select>
+      </div>
+      <div class="selector-field">
+        <label>Month</label>
+        <select id="sel-month"></select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Products &amp; Pole Qty</h3>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Product</th><th>Pole Qty</th><th></th></tr></thead>
+        <tbody id="prodqty-body"></tbody>
+      </table></div>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="add-prodqty-row-btn" type="button">+ Add Row</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Materials</h3>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Material</th><th>UOM</th><th>Qty</th><th>Rate (Rs)</th><th>Value (Rs)</th></tr></thead>
+        <tbody id="materials-body"></tbody>
+      </table></div>
+      <div class="total-strip">
+        <span class="lbl">Materials Total</span>
+        <span class="amt" id="materials-total">Rs 0.00</span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Labour</h3>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Item</th><th>Value (Rs)</th></tr></thead>
+          <tbody id="labour-body"></tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <h3>Overheads</h3>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Item</th><th>Value (Rs)</th></tr></thead>
+          <tbody id="overheads-body"></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="total-strip">
+        <span class="lbl">Grand Total</span>
+        <span class="amt" id="grand-total">Rs 0.00</span>
+      </div>
+      <div class="total-strip">
+        <span class="lbl">Actual Cost Per Pole</span>
+        <span class="amt" id="cost-per-pole">Rs 0.00</span>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="save-cost-btn">Save &amp; Submit</button>
+        <span class="save-msg" id="save-msg"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPARE TAB -->
+  <div class="panel" id="panel-compare">
+    <div class="card">
+      <div class="filter-row">
+        <label style="font-weight:600;font-size:13px;">Filter by product:</label>
+        <select id="filter-product"></select>
+        <button class="btn btn-secondary" id="refresh-btn">Refresh Data</button>
+      </div>
+      <div class="chart-box" style="height:300px;"><canvas id="compare-chart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>All Saved Records</h3>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Site</th><th>Month</th><th>Products</th><th>Total Cost / Pole</th></tr></thead>
+        <tbody id="compare-body"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script>
+// ---------- STANDALONE FALLBACK ----------
+// window.storage only exists inside Claude.ai. When this file is downloaded and
+// opened directly in a normal browser, that API is missing — so we polyfill it
+// here using the browser's own localStorage, keeping all the same behavior
+// (including throwing on a missing key, like the real API does).
+if (typeof window.storage === 'undefined') {
+  window.storage = (function(){
+    function k(key, shared){ return 'ps_pole_tool:' + (shared ? 'shared:' : 'priv:') + key; }
+    return {
+      async get(key, shared){
+        const raw = localStorage.getItem(k(key, shared));
+        if (raw === null) throw new Error('not found');
+        return { key, value: raw, shared: !!shared };
+      },
+      async set(key, value, shared){
+        localStorage.setItem(k(key, shared), value);
+        return { key, value, shared: !!shared };
+      },
+      async delete(key, shared){
+        const kk = k(key, shared);
+        const existed = localStorage.getItem(kk) !== null;
+        localStorage.removeItem(kk);
+        return { key, deleted: existed, shared: !!shared };
+      },
+      async list(prefix, shared){
+        const pre = 'ps_pole_tool:' + (shared ? 'shared:' : 'priv:') + (prefix || '');
+        const keys = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const fullKey = localStorage.key(i);
+          if (fullKey.startsWith(pre)) keys.push(fullKey.slice(('ps_pole_tool:' + (shared?'shared:':'priv:')).length));
+        }
+        return { keys, prefix, shared: !!shared };
+      }
+    };
+  })();
+}
+</script>
+<script>
+(function(){
+
+const MATERIALS = [
+  {key:'cement', label:'Cement', uom:'Kg'},
+  {key:'sand', label:'Sand', uom:'Cube'},
+  {key:'metal', label:'Metal', uom:'Cube'},
+  {key:'chemical', label:'Chemical', uom:'Liters'},
+  {key:'water', label:'Water', uom:'Liter'},
+  {key:'hts', label:'HTS', uom:'Kg'},
+  {key:'torbar', label:'Tor Bar', uom:'Kg'},
+  {key:'ms', label:'MS', uom:'Rod'},
+  {key:'bindingwire', label:'Binding Wire', uom:'Roll'},
+  {key:'mouldoil', label:'Mould Oil', uom:'Barrel'}
+];
+const LABOUR = ['Bending','Binding','Concreting','Mixing'];
+const OVERHEADS = ['Quality Incentive','Machine Cost','Test Pole Charges','Other OH','Finance Cost'];
+
+// Standard mix quantities (Qty-C) from the "Concrete_Mixing" reference sheet.
+// No material currently uses this fixed-quantity approach — every material now
+// has a real market/site rate — but the mechanism is kept in case one is
+// needed again later.
+const STD_MIX_QTY_C = {};
+
+// Default per-unit rates (Rs) for materials priced as Qty x Rate, where the
+// rate does NOT vary by site.
+const DEFAULT_RATES = {
+  water:       5.00,
+  chemical:    233.05
+};
+
+// Binding Wire's rate depends on which UOM is selected (not on Site).
+const BINDINGWIRE_RATE_BY_UOM = {
+  Roll: 258.48 * 25,
+  Kg:   25
+};
+function bindingwireRate(site, uom){
+  return BINDINGWIRE_RATE_BY_UOM[uom] != null ? BINDINGWIRE_RATE_BY_UOM[uom] : BINDINGWIRE_RATE_BY_UOM.Roll;
+}
+
+// MS's rate depends on which UOM is selected (not on Site).
+const MS_RATE_BY_UOM = {
+  Rod:   61.72 * 6,
+  Meter: 61.72
+};
+function msRate(site, uom){
+  return MS_RATE_BY_UOM[uom] != null ? MS_RATE_BY_UOM[uom] : MS_RATE_BY_UOM.Rod;
+}
+
+// Tor Bar's rate depends on which UOM is selected (not on Site).
+const TORBAR_RATE_BY_UOM = {
+  Kg:    130.36 * 1.672240803,
+  Meter: 130.36
+};
+function torbarRate(site, uom){
+  return TORBAR_RATE_BY_UOM[uom] != null ? TORBAR_RATE_BY_UOM[uom] : TORBAR_RATE_BY_UOM.Kg;
+}
+
+// Mould Oil's rate depends on which UOM is selected (not on Site).
+const MOULDOIL_RATE_BY_UOM = {
+  Barrel: 200 * 200,
+  Lite:   200
+};
+function mouldoilRate(site, uom){
+  return MOULDOIL_RATE_BY_UOM[uom] != null ? MOULDOIL_RATE_BY_UOM[uom] : MOULDOIL_RATE_BY_UOM.Barrel;
+}
+
+// HTS's rate depends on which UOM is selected (not on Site).
+// Kg rate = kg-per-meter factor (6.591853899) x price-per-kg (45.51).
+const HTS_RATE_BY_UOM = {
+  Kg:    6.591853899 * 45.51,
+  Meter: 45.51
+};
+function htsRate(site, uom){
+  return HTS_RATE_BY_UOM[uom] != null ? HTS_RATE_BY_UOM[uom] : HTS_RATE_BY_UOM.Kg;
+}
+
+// Site-specific rates (Rs) for Cement, Metal, and Sand, from the site cost-rate note.
+// Cement and Sand rates depend on both Site AND the selected UOM.
+const SITE_CEMENT_KG_RATE = {
+  Godagama:      34.75,
+  Kanabendiara:  32.63,
+  Bataatha:      35.59,
+  Balangoda:     27.97,
+  Embilipitiya:  32.63
+};
+// Only Godagama and Bataatha had an explicit Bag rate noted; other sites fall
+// back to Kg-rate x 50 (1 bag = 50kg) until their exact bag rate is confirmed.
+const SITE_CEMENT_BAG_RATE = {
+  Godagama: 34.75 * 50,
+  Bataatha: 35.59 * 50
+};
+// These are Metal's per-Kg rates (Rs) by site. Kg mode uses this value directly.
+// Cube mode = Qty x Kg Rate x 4200 (Metal cube = Qty x (Kg Rate) x 4200).
+const SITE_METAL_KG_RATE = {
+  Godagama:      2.14,
+  Kanabendiara:  3.45,
+  Bataatha:      3.57,
+  Balangoda:     3.45,
+  Embilipitiya:  3.45
+};
+// These are Sand's per-Kg rates (Rs) by site. Kg mode uses this value directly.
+// Cube mode = Qty x Kg Rate x 4000 (Sand cube = Qty x (Kg Rate) x 4000).
+const SITE_SAND_KG_RATE = {
+  Godagama:      7.50,
+  Kanabendiara:  6.00,
+  Bataatha:      6.25,
+  Balangoda:     5.50,
+  Embilipitiya:  5.75
+};
+const SAND_CUBE_MULTIPLIER = 4000;
+const METAL_CUBE_MULTIPLIER = 4200;
+
+function siteCementRate(site, uom){
+  if(uom === 'Bag'){
+    return SITE_CEMENT_BAG_RATE[site] != null ? SITE_CEMENT_BAG_RATE[site] : (SITE_CEMENT_KG_RATE[site]||0)*50;
+  }
+  return SITE_CEMENT_KG_RATE[site] || 0;
+}
+function siteSandRate(site, uom){
+  const kgRate = SITE_SAND_KG_RATE[site] || 0;
+  // Sand cube = Qty x (Kg Rate) x 4000
+  return uom === 'Cube' ? kgRate * SAND_CUBE_MULTIPLIER : kgRate;
+}
+function siteMetalRate(site, uom){
+  const kgRate = SITE_METAL_KG_RATE[site] || 0;
+  // Metal cube = Qty x (Kg Rate) x 4200
+  return uom === 'Cube' ? kgRate * METAL_CUBE_MULTIPLIER : kgRate;
+}
+// Materials whose default rate depends on the selected Site and/or UOM.
+const SITE_DEPENDENT_MATERIALS = {
+  cement: (site, uom)=> siteCementRate(site, uom),
+  metal:  (site, uom)=> siteMetalRate(site, uom),
+  sand:   (site, uom)=> siteSandRate(site, uom),
+  hts:    (site, uom)=> htsRate(site, uom),
+  mouldoil: (site, uom)=> mouldoilRate(site, uom),
+  torbar: (site, uom)=> torbarRate(site, uom),
+  ms:     (site, uom)=> msRate(site, uom),
+  bindingwire: (site, uom)=> bindingwireRate(site, uom)
+};
+
+const PRESET_BATATHA_9M_G50 = {
+  materials:{
+    cement:{qty:272.50, rate:35.6033},
+    sand:{qty:343.50, rate:6.2497},
+    metal:{qty:0.13, rate:15522.00},
+    chemical:{qty:2.75, rate:233.05},
+    water:{qty:90.00, rate:5.00},
+    hts:{qty:116.00, rate:45.5107},
+    torbar:{qty:35.48, rate:130.36},
+    ms:{qty:22.20, rate:61.7229},
+    bindingwire:{qty:0.04, rate:6462.00},
+    mouldoil:{qty:1.00, rate:200.00}
+  },
+  labour:{Bending:0, Binding:0, Concreting:0, Mixing:0},
+  overheads:{'Quality Incentive':0,'Machine Cost':0,'Test Pole Charges':0,'Other OH':0,'Finance Cost':0}
+};
+function san(s){ return String(s).trim().replace(/[^a-zA-Z0-9]+/g,'_'); }
+function costKey(site,month){ return `cost:${san(site)}:${san(month)}`; }
+function fmt(n){ return 'Rs ' + (Number(n)||0).toLocaleString('en-LK',{minimumFractionDigits:2, maximumFractionDigits:2}); }
+const DEFAULT_GRADE = 'G_50';
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const POLE_QTY_OPTIONS = Array.from({length:100}, (_, i) => i + 1);
+// Per-material UOM dropdown options
+const MATERIAL_UOM_OPTIONS = {
+  cement:      ['Bag','Kg'],
+  sand:        ['Cube','Kg'],
+  metal:       ['Cube','Kg'],
+  chemical:    ['Liters'],
+  water:       ['Liter'],
+  hts:         ['Kg','Meter'],
+  torbar:      ['Kg','Meter'],
+  ms:          ['Rod','Meter'],
+  bindingwire: ['Roll','Kg'],
+  mouldoil:    ['Barrel','Lite']
+};
+
+// ---------- STORAGE LAYER (Google Sheet bridge, falls back to window.storage) ----------
+const SHEET_URL_SETTING_KEY = 'settings:sheetweburl';
+const DEFAULT_SHEET_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzwZbiG4GsxFtyRw42zBMZnFSMwYrRL0ry5SoeV1mH3nsbyiJA959uGfwu8BDiuyO1TFg/exec';
+let SHEET_WEB_APP_URL = '';
+
+async function loadSheetUrlSetting(){
+  try{
+    const r = await window.storage.get(SHEET_URL_SETTING_KEY, true);
+    SHEET_WEB_APP_URL = r.value || DEFAULT_SHEET_WEB_APP_URL;
+  }catch(e){ SHEET_WEB_APP_URL = DEFAULT_SHEET_WEB_APP_URL; }
+}
+
+async function sheetRequest(action, key, value){
+  const base = SHEET_WEB_APP_URL;
+  if(action === 'get' || action === 'list'){
+    const qs = action === 'get' ? `?action=get&key=${encodeURIComponent(key)}` : `?action=list&prefix=${encodeURIComponent(key||'')}`;
+    const res = await fetch(base + qs, {method:'GET'});
+    if(!res.ok) throw new Error('Sheet request failed: ' + res.status);
+    return await res.json();
+  }else{
+    // POST as text/plain to avoid a CORS preflight, which Apps Script web apps don't handle.
+    const res = await fetch(`${base}?action=${action}`, {
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify({key, value})
+    });
+    if(!res.ok) throw new Error('Sheet request failed: ' + res.status);
+    return await res.json();
+  }
+}
+
+async function sheetLogRecord(record){
+  if(!SHEET_WEB_APP_URL) return;
+  const res = await fetch(`${SHEET_WEB_APP_URL}?action=logRecord`, {
+    method:'POST',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body: JSON.stringify(record)
+  });
+  if(!res.ok) throw new Error('Sheet log failed: ' + res.status);
+  const r = await res.json();
+  if(!r || !r.ok) throw new Error((r && r.error) || 'Sheet log failed');
+  return r;
+}
+
+async function storageGet(key, shared){
+  if(SHEET_WEB_APP_URL){
+    const r = await sheetRequest('get', key);
+    if(!r || !r.found) throw new Error('not found');
+    return {key, value: r.value, shared};
+  }
+  return window.storage.get(key, shared);
+}
+
+async function storageSet(key, value, shared){
+  if(SHEET_WEB_APP_URL){
+    const r = await sheetRequest('set', key, value);
+    if(!r || !r.ok) throw new Error('sheet set failed');
+    return {key, value, shared};
+  }
+  return window.storage.set(key, value, shared);
+}
+
+async function storageList(prefix, shared){
+  if(SHEET_WEB_APP_URL){
+    const r = await sheetRequest('list', prefix);
+    return {keys: (r && r.keys) || [], prefix, shared};
+  }
+  return window.storage.list(prefix, shared);
+}
+
+async function storageDelete(key, shared){
+  if(SHEET_WEB_APP_URL){
+    const r = await sheetRequest('delete', key);
+    if(!r || !r.ok) throw new Error('sheet delete failed');
+    return {key, deleted:true, shared};
+  }
+  return window.storage.delete(key, shared);
+}
+
+let sites=[], products=[], grades=[];
+const DEFAULT_SITES = ['Bataatha','Kanabendiara','Balangoda','Godagama','Embilipitiya'];
+const DEFAULT_PRODUCTS = ['9M/500KG','10M/225KG','11M/350KG','11M/500KG','11M/850KG','13M/500KG','13M/850KG'];
+const DEFAULT_GRADES = ['G_50'];
+
+async function loadMeta(){
+  const [sRes, pRes, gRes] = await Promise.allSettled([
+    storageGet('meta:sites', true),
+    storageGet('meta:products:v2', true),
+    storageGet('meta:grades', true)
+  ]);
+
+  if(sRes.status === 'fulfilled'){ try{ sites = JSON.parse(sRes.value.value); }catch(e){ sites = DEFAULT_SITES; } }
+  else{ sites = DEFAULT_SITES; storageSet('meta:sites', JSON.stringify(sites), true).catch(()=>{}); }
+
+  if(pRes.status === 'fulfilled'){ try{ products = JSON.parse(pRes.value.value); }catch(e){ products = DEFAULT_PRODUCTS; } }
+  else{ products = DEFAULT_PRODUCTS; storageSet('meta:products:v2', JSON.stringify(products), true).catch(()=>{}); }
+
+  if(gRes.status === 'fulfilled'){ try{ grades = JSON.parse(gRes.value.value); }catch(e){ grades = DEFAULT_GRADES; } }
+  else{ grades = DEFAULT_GRADES; storageSet('meta:grades', JSON.stringify(grades), true).catch(()=>{}); }
+}
+
+async function ensurePreset(){
+  const key = costKey('Bataatha', MONTHS[0]);
+  try{ await storageGet(key, true); }
+  catch(e){ await storageSet(key, JSON.stringify(Object.assign({site:'Bataatha', month:MONTHS[0], productionRows:[{product:'9M/500KG', poleQty:POLE_QTY_OPTIONS[0]}]}, PRESET_BATATHA_9M_G50)), true); }
+}
+
+function fillSelect(sel, arr, current){
+  sel.innerHTML = '';
+  arr.forEach(v=>{
+    const o = document.createElement('option');
+    o.value = v; o.textContent = v;
+    if(v===current) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+
+// ---------- ENTRY TAB ----------
+const selSite = document.getElementById('sel-site');
+const selMonth = document.getElementById('sel-month');
+const prodQtyBody = document.getElementById('prodqty-body');
+const materialsBody = document.getElementById('materials-body');
+const labourBody = document.getElementById('labour-body');
+const overheadsBody = document.getElementById('overheads-body');
+
+function computeSiteRate(matKey, site, uom){
+  const fn = SITE_DEPENDENT_MATERIALS[matKey];
+  return fn ? (fn(site, uom) || 0) : 0;
+}
+
+function buildMaterialsRows(){
+  materialsBody.innerHTML = '';
+  MATERIALS.forEach(m=>{
+    const tr = document.createElement('tr');
+    const uomOptions = MATERIAL_UOM_OPTIONS[m.key].map(u=> `<option value="${u}" ${u===m.uom?'selected':''}>${u}</option>`).join('');
+    const isStdMix = !!STD_MIX_QTY_C[m.key];
+    let rateCell;
+    if(isStdMix){
+      rateCell = `<td><input type="number" step="0.01" id="rate-${m.key}" value="${STD_MIX_QTY_C[m.key].qty.toFixed(2)}" disabled title="Fixed standard mix quantity — not editable"></td>`;
+    }else if(SITE_DEPENDENT_MATERIALS[m.key]){
+      rateCell = `<td><input type="number" step="0.01" id="rate-${m.key}" value="0.00" disabled title="Default rate — not editable"></td>`;
+    }else{
+      rateCell = `<td><input type="number" step="0.01" id="rate-${m.key}" value="${(DEFAULT_RATES[m.key]||0).toFixed(2)}" disabled title="Rate — not editable"></td>`;
+    }
+    tr.innerHTML = `
+      <td>${m.label}</td>
+      <td><select id="uom-${m.key}">${uomOptions}</select></td>
+      <td><input type="number" step="any" id="qty-${m.key}" value="0"></td>
+      ${rateCell}
+      <td class="value-cell" id="val-${m.key}">Rs 0.00</td>`;
+    materialsBody.appendChild(tr);
+  });
+  MATERIALS.forEach(m=>{
+    document.getElementById(`qty-${m.key}`).addEventListener('input', recalcEntry);
+    if(!STD_MIX_QTY_C[m.key]){
+      const rateEl = document.getElementById(`rate-${m.key}`);
+      rateEl.addEventListener('input', recalcEntry);
+      // Snap to 2 decimals once the user finishes editing.
+      rateEl.addEventListener('blur', ()=>{
+        rateEl.value = (parseFloat(rateEl.value)||0).toFixed(2);
+        recalcEntry();
+      });
+    }
+    if(SITE_DEPENDENT_MATERIALS[m.key]){
+      // Changing UOM (e.g. cement Kg vs Bag) re-derives the default site rate.
+      document.getElementById(`uom-${m.key}`).addEventListener('change', ()=>{
+        const newUom = document.getElementById(`uom-${m.key}`).value;
+        document.getElementById(`rate-${m.key}`).value = computeSiteRate(m.key, selSite.value, newUom).toFixed(2);
+        recalcEntry();
+      });
+    }
+  });
+}
+function buildLabourRows(){
+  labourBody.innerHTML = '';
+  LABOUR.forEach(l=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${l}</td><td><input type="number" step="any" id="lab-${san(l)}" value="0"></td>`;
+    labourBody.appendChild(tr);
+  });
+  LABOUR.forEach(l=> document.getElementById(`lab-${san(l)}`).addEventListener('input', recalcEntry));
+}
+function buildOverheadRows(){
+  overheadsBody.innerHTML = '';
+  OVERHEADS.forEach(o=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${o}</td><td><input type="number" step="any" id="oh-${san(o)}" value="0"></td>`;
+    overheadsBody.appendChild(tr);
+  });
+  OVERHEADS.forEach(o=> document.getElementById(`oh-${san(o)}`).addEventListener('input', recalcEntry));
+}
+
+function createProdQtyRow(productVal, qtyVal){
+  const tr = document.createElement('tr');
+  const productOptions = products.map(p=> `<option value="${p}" ${p===productVal?'selected':''}>${p}</option>`).join('');
+  const qtyOptions = POLE_QTY_OPTIONS.map(q=> `<option value="${q}" ${String(q)===String(qtyVal)?'selected':''}>${q}</option>`).join('');
+  tr.innerHTML = `
+    <td><select class="prodqty-product">${productOptions}</select></td>
+    <td><select class="prodqty-qty">${qtyOptions}</select></td>
+    <td><button type="button" class="btn btn-secondary prodqty-remove-btn" style="padding:6px 10px;">×</button></td>`;
+  return tr;
+}
+
+function addProdQtyRow(productVal, qtyVal){
+  const tr = createProdQtyRow(productVal || products[0], qtyVal || POLE_QTY_OPTIONS[0]);
+  prodQtyBody.appendChild(tr);
+}
+
+function setProdQtyRows(rows){
+  prodQtyBody.innerHTML = '';
+  if(!rows || rows.length===0){
+    addProdQtyRow();
+  }else{
+    rows.forEach(r=> addProdQtyRow(r.product, r.poleQty));
+  }
+}
+
+function getProdQtyRows(){
+  return Array.from(prodQtyBody.querySelectorAll('tr')).map(tr=> ({
+    product: tr.querySelector('.prodqty-product').value,
+    poleQty: parseFloat(tr.querySelector('.prodqty-qty').value)||0
+  }));
+}
+
+document.getElementById('add-prodqty-row-btn').addEventListener('click', ()=> { addProdQtyRow(); recalcEntry(); });
+prodQtyBody.addEventListener('change', (e)=>{
+  if(e.target.classList.contains('prodqty-qty') || e.target.classList.contains('prodqty-product')) recalcEntry();
+});
+prodQtyBody.addEventListener('click', (e)=>{
+  if(e.target.classList.contains('prodqty-remove-btn')){
+    if(prodQtyBody.children.length > 1) e.target.closest('tr').remove();
+    recalcEntry();
+  }
+});
+
+function recalcEntry(){
+  let matTotal = 0;
+  MATERIALS.forEach(m=>{
+    const qty = parseFloat(document.getElementById(`qty-${m.key}`).value)||0;
+    let val;
+    if(STD_MIX_QTY_C[m.key]){
+      // Standard mix design: Value = Qty-C (standard quantity) x entered Qty
+      val = STD_MIX_QTY_C[m.key].qty * qty;
+    }else{
+      const rate = parseFloat(document.getElementById(`rate-${m.key}`).value)||0;
+      val = qty*rate;
+    }
+    document.getElementById(`val-${m.key}`).textContent = fmt(val);
+    matTotal += val;
+  });
+  document.getElementById('materials-total').textContent = fmt(matTotal);
+  let labTotal = 0;
+  LABOUR.forEach(l=> labTotal += parseFloat(document.getElementById(`lab-${san(l)}`).value)||0 );
+  let ohTotal = 0;
+  OVERHEADS.forEach(o=> ohTotal += parseFloat(document.getElementById(`oh-${san(o)}`).value)||0 );
+  const grandTotal = matTotal+labTotal+ohTotal;
+  document.getElementById('grand-total').textContent = fmt(grandTotal);
+  const totalPoleQty = getProdQtyRows().reduce((sum,r)=> sum + (r.poleQty||0), 0);
+  const costPerPole = totalPoleQty > 0 ? grandTotal / totalPoleQty : 0;
+  document.getElementById('cost-per-pole').textContent = fmt(costPerPole);
+}
+
+function fillEntryForm(record){
+  setProdQtyRows(record && record.productionRows);
+  const site = selSite.value;
+  MATERIALS.forEach(m=>{
+    const rec = (record && record.materials && record.materials[m.key]) || null;
+    document.getElementById(`qty-${m.key}`).value = (rec && rec.qty) || 0;
+    const uom = (rec && rec.uom) || m.uom;
+    document.getElementById(`uom-${m.key}`).value = uom;
+    if(STD_MIX_QTY_C[m.key]){
+      // Always show the fixed standard mix quantity; it's not an editable rate.
+      document.getElementById(`rate-${m.key}`).value = STD_MIX_QTY_C[m.key].qty.toFixed(2);
+    }else if(SITE_DEPENDENT_MATERIALS[m.key]){
+      const fallbackRate = computeSiteRate(m.key, site, uom);
+      document.getElementById(`rate-${m.key}`).value = ((rec && rec.rate) || fallbackRate).toFixed(2);
+    }else{
+      const fallbackRate = DEFAULT_RATES[m.key] || 0;
+      document.getElementById(`rate-${m.key}`).value = ((rec && rec.rate) || fallbackRate).toFixed(2);
+    }
+  });
+  LABOUR.forEach(l=>{
+    const v = (record && record.labour && record.labour[l]) || 0;
+    document.getElementById(`lab-${san(l)}`).value = v;
+  });
+  OVERHEADS.forEach(o=>{
+    const v = (record && record.overheads && record.overheads[o]) || 0;
+    document.getElementById(`oh-${san(o)}`).value = v;
+  });
+  recalcEntry();
+}
+
+async function loadEntryRecord(){
+  const key = costKey(selSite.value, selMonth.value);
+  try{
+    const r = await storageGet(key, true);
+    const rec = JSON.parse(r.value);
+    fillEntryForm(rec);
+  }catch(e){
+    fillEntryForm(null);
+  }
+}
+
+document.getElementById('save-cost-btn').addEventListener('click', async ()=>{
+  const materials = {};
+  MATERIALS.forEach(m=>{
+    materials[m.key] = {
+      qty: parseFloat(document.getElementById(`qty-${m.key}`).value)||0,
+      rate: parseFloat(document.getElementById(`rate-${m.key}`).value)||0,
+      uom: document.getElementById(`uom-${m.key}`).value
+    };
+  });
+  const labour = {};
+  LABOUR.forEach(l=> labour[l] = parseFloat(document.getElementById(`lab-${san(l)}`).value)||0 );
+  const overheads = {};
+  OVERHEADS.forEach(o=> overheads[o] = parseFloat(document.getElementById(`oh-${san(o)}`).value)||0 );
+
+  const record = {
+    site: selSite.value, month: selMonth.value,
+    productionRows: getProdQtyRows(),
+    materials, labour, overheads,
+    savedAt: new Date().toISOString()
+  };
+  const key = costKey(selSite.value, selMonth.value);
+  const msg = document.getElementById('save-msg');
+  try{
+    const res = await storageSet(key, JSON.stringify(record), true);
+    msg.textContent = res ? 'Saved ✓' : 'Save failed — try again';
+    msg.style.color = res ? '' : '#b5453f';
+    if(res && SHEET_WEB_APP_URL){
+      try{
+        await sheetLogRecord(record);
+        msg.textContent = 'Saved ✓ and synced to Google Sheet ✓';
+      }catch(sheetErr){
+        msg.textContent = 'Saved ✓ (but Sheet sync failed: ' + sheetErr.message + ')';
+        msg.style.color = '#b5453f';
+      }
+    }
+  }catch(e){ msg.textContent = 'Save error'; msg.style.color='#b5453f'; }
+  setTimeout(()=> msg.textContent='', 3000);
+});
+
+async function addNewValue(listName, arr, selects){
+  const val = prompt(`Enter new ${listName} name:`);
+  if(!val || !val.trim()) return;
+  const v = val.trim();
+  if(!arr.includes(v)){
+    arr.push(v);
+    await storageSet(`meta:${listName}s`, JSON.stringify(arr), true);
+  }
+  selects.forEach(s=> fillSelect(s.el, arr, v));
+}
+
+selSite.addEventListener('change', loadEntryRecord);
+selMonth.addEventListener('change', loadEntryRecord);
+
+// ---------- COMPARE TAB ----------
+const compareBody = document.getElementById('compare-body');
+const filterProduct = document.getElementById('filter-product');
+let compareChart = null;
+
+function recordTotal(rec){
+  let t = 0;
+  MATERIALS.forEach(m=>{
+    const v = rec.materials && rec.materials[m.key];
+    if(v) t += (v.qty||0)*(v.rate||0);
+  });
+  if(rec.labour) Object.values(rec.labour).forEach(v=> t += (v||0));
+  if(rec.overheads) Object.values(rec.overheads).forEach(v=> t += (v||0));
+  return t;
+}
+
+function productsSummary(rec){
+  const rows = rec.productionRows || [];
+  if(rows.length===0) return '';
+  return rows.map(r=> `${r.product} (${r.poleQty})`).join(', ');
+}
+
+async function loadCompareData(){
+  compareBody.innerHTML = '<tr><td colspan="4">Loading…</td></tr>';
+  let keys = [];
+  try{
+    const res = await storageList('cost:', true);
+    keys = (res && res.keys) || [];
+  }catch(e){ keys = []; }
+
+  const records = [];
+  for(const k of keys){
+    try{
+      const r = await storageGet(k, true);
+      records.push(JSON.parse(r.value));
+    }catch(e){ /* skip */ }
+  }
+
+  const allProducts = new Set();
+  records.forEach(r=> (r.productionRows||[]).forEach(row=> allProducts.add(row.product)));
+  const uniqueProducts = ['All', ...allProducts];
+  const currentFilter = filterProduct.value || 'All';
+  fillSelect(filterProduct, uniqueProducts, uniqueProducts.includes(currentFilter) ? currentFilter : 'All');
+
+  const activeFilter = filterProduct.value;
+  const filtered = activeFilter === 'All' ? records : records.filter(r=> (r.productionRows||[]).some(row=> row.product===activeFilter));
+  filtered.sort((a,b)=> recordTotal(a)-recordTotal(b));
+
+  compareBody.innerHTML = '';
+  if(filtered.length===0){
+    compareBody.innerHTML = '<tr><td colspan="4">No records saved yet — enter data in the Cost Entry tab first.</td></tr>';
+  }
+  filtered.forEach(r=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.site}</td><td>${r.month||''}</td><td>${productsSummary(r)}</td><td class="value-cell">${fmt(recordTotal(r))}</td>`;
+    compareBody.appendChild(tr);
+  });
+
+  const ctx = document.getElementById('compare-chart').getContext('2d');
+  if(compareChart) compareChart.destroy();
+  compareChart = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels: filtered.map(r=> `${r.site} / ${r.month||''}`),
+      datasets:[{ label:'Cost per Pole (Rs)', data: filtered.map(r=>recordTotal(r)), backgroundColor:'#8a76bf', borderRadius:6 }]
+    },
+    options:{
+      plugins:{legend:{display:false}},
+      scales:{ x:{ ticks:{ font:{size:10} } }, y:{ beginAtZero:true } }
+    }
+  });
+}
+
+document.getElementById('refresh-btn').addEventListener('click', loadCompareData);
+filterProduct.addEventListener('change', loadCompareData);
+
+// ---------- TABS ----------
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(`panel-${btn.dataset.tab}`).classList.add('active');
+    if(btn.dataset.tab==='compare') loadCompareData();
+  });
+});
+
+// ---------- SHEET SYNC UI ----------
+const syncDot = document.getElementById('sync-dot');
+const syncStatusText = document.getElementById('sync-status-text');
+const syncToggleBtn = document.getElementById('sync-toggle-btn');
+const syncSettings = document.getElementById('sync-settings');
+const sheetUrlInput = document.getElementById('sheet-url-input');
+const sheetTestBtn = document.getElementById('sheet-test-btn');
+const sheetSaveBtn = document.getElementById('sheet-save-btn');
+const sheetDisconnectBtn = document.getElementById('sheet-disconnect-btn');
+const sheetSyncMsg = document.getElementById('sheet-sync-msg');
+
+function updateSyncStatusUI(){
+  if(SHEET_WEB_APP_URL){
+    syncDot.classList.add('connected');
+    syncStatusText.textContent = 'Connected to Google Sheet';
+    sheetUrlInput.value = SHEET_WEB_APP_URL;
+  }else{
+    syncDot.classList.remove('connected');
+    syncStatusText.textContent = "Using Claude's built-in storage";
+  }
+}
+
+syncToggleBtn.addEventListener('click', ()=>{
+  syncSettings.style.display = syncSettings.style.display === 'none' ? 'block' : 'none';
+});
+
+async function testSheetUrl(url){
+  const res = await fetch(`${url}?action=list&prefix=`, {method:'GET'});
+  if(!res.ok) throw new Error('HTTP ' + res.status);
+  const data = await res.json();
+  if(!data || !Array.isArray(data.keys)) throw new Error('Unexpected response — check the Apps Script code');
+  return data;
+}
+
+sheetTestBtn.addEventListener('click', async ()=>{
+  const url = sheetUrlInput.value.trim();
+  sheetSyncMsg.style.color = '';
+  if(!url){ sheetSyncMsg.textContent = 'Paste a Web App URL first.'; sheetSyncMsg.style.color = '#b5453f'; return; }
+  sheetSyncMsg.textContent = 'Testing...';
+  try{
+    await testSheetUrl(url);
+    sheetSyncMsg.textContent = 'Connection OK ✓ — click "Save & Use Sheet" to switch this tool over to it.';
+  }catch(e){
+    sheetSyncMsg.textContent = 'Could not connect: ' + e.message + '. Check the deployment is "Anyone" access and the URL ends in /exec.';
+    sheetSyncMsg.style.color = '#b5453f';
+  }
+});
+
+sheetSaveBtn.addEventListener('click', async ()=>{
+  const url = sheetUrlInput.value.trim();
+  if(!url){ sheetSyncMsg.textContent = 'Paste a Web App URL first.'; sheetSyncMsg.style.color = '#b5453f'; return; }
+  sheetSyncMsg.textContent = 'Connecting...';
+  sheetSyncMsg.style.color = '';
+  try{
+    await testSheetUrl(url);
+    await window.storage.set(SHEET_URL_SETTING_KEY, url, true);
+    SHEET_WEB_APP_URL = url;
+    updateSyncStatusUI();
+    sheetSyncMsg.textContent = 'Connected ✓ Reloading data from your Sheet...';
+    await reloadAllData();
+    sheetSyncMsg.textContent = 'Connected and synced with your Google Sheet ✓';
+  }catch(e){
+    sheetSyncMsg.textContent = 'Could not connect: ' + e.message;
+    sheetSyncMsg.style.color = '#b5453f';
+  }
+});
+
+sheetDisconnectBtn.addEventListener('click', async ()=>{
+  try{ await window.storage.delete(SHEET_URL_SETTING_KEY, true); }catch(e){ /* already empty */ }
+  SHEET_WEB_APP_URL = '';
+  sheetUrlInput.value = '';
+  updateSyncStatusUI();
+  sheetSyncMsg.textContent = 'Disconnected — back on Claude\'s built-in storage.';
+  sheetSyncMsg.style.color = '';
+  await reloadAllData();
+});
+
+async function reloadAllData(){
+  await Promise.all([loadMeta(), ensurePreset()]);
+  fillSelect(selSite, sites, selSite.value || 'Bataatha');
+  fillSelect(filterProduct, ['All', ...products], 'All');
+  await loadEntryRecord();
+  if(document.getElementById('panel-compare').classList.contains('active')) await loadCompareData();
+}
+
+// ---------- INIT ----------
+(async function init(){
+  buildMaterialsRows();
+  buildLabourRows();
+  buildOverheadRows();
+
+  // Fill dropdowns instantly with sensible defaults so the UI never looks empty
+  // while the (potentially slow) Google Sheet round-trip is still in flight.
+  fillSelect(selSite, DEFAULT_SITES, 'Bataatha');
+  fillSelect(selMonth, MONTHS, MONTHS[new Date().getMonth()]);
+  fillSelect(filterProduct, ['All', ...DEFAULT_PRODUCTS], 'All');
+
+  await loadSheetUrlSetting();
+  updateSyncStatusUI();
+
+  await Promise.all([loadMeta(), ensurePreset()]);
+
+  fillSelect(selSite, sites, 'Bataatha');
+  fillSelect(filterProduct, ['All', ...products], 'All');
+
+  await loadEntryRecord();
+})();
+
+})();
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+function fmtRsForPdf(v){
+  const n = parseFloat(v)||0;
+  return 'Rs ' + n.toLocaleString('en-LK', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+function getPdfReportData(){
+  const site = (document.getElementById('sel-site')||{}).value || '';
+  const month = (document.getElementById('sel-month')||{}).value || '';
+
+  const prodRows = [];
+  document.querySelectorAll('#prodqty-body tr').forEach(tr=>{
+    const productSel = tr.querySelector('.prodqty-product');
+    const qtySel = tr.querySelector('.prodqty-qty');
+    prodRows.push([productSel ? productSel.value : '', qtySel ? qtySel.value : '']);
+  });
+  if(prodRows.length === 0) prodRows.push(['—','—']);
+
+  const matRows = [];
+  document.querySelectorAll('#materials-body tr').forEach(tr=>{
+    const label = tr.children[0] ? tr.children[0].textContent : '';
+    const uomSel = tr.querySelector('select');
+    const qtyInput = tr.querySelector('input[id^="qty-"]');
+    const rateInput = tr.querySelector('input[id^="rate-"]');
+    const valCell = tr.querySelector('.value-cell');
+    matRows.push([
+      label,
+      uomSel ? uomSel.value : '',
+      qtyInput ? qtyInput.value : '0',
+      rateInput ? parseFloat(rateInput.value||0).toFixed(2) : '0.00',
+      valCell ? valCell.textContent.replace('Rs','').trim() : '0.00'
+    ]);
+  });
+
+  const labRows = [];
+  document.querySelectorAll('#labour-body tr').forEach(tr=>{
+    const label = tr.children[0] ? tr.children[0].textContent : '';
+    const input = tr.querySelector('input');
+    labRows.push([label, fmtRsForPdf(input ? input.value : 0)]);
+  });
+
+  const ohRows = [];
+  document.querySelectorAll('#overheads-body tr').forEach(tr=>{
+    const label = tr.children[0] ? tr.children[0].textContent : '';
+    const input = tr.querySelector('input');
+    ohRows.push([label, fmtRsForPdf(input ? input.value : 0)]);
+  });
+
+  const materialsTotal = (document.getElementById('materials-total')||{}).textContent || 'Rs 0.00';
+  const labourTotal = fmtRsForPdf(labRows.reduce((sum,r)=> sum + (parseFloat(String(r[1]).replace(/[^0-9.-]/g,''))||0), 0));
+  const overheadsTotal = fmtRsForPdf(ohRows.reduce((sum,r)=> sum + (parseFloat(String(r[1]).replace(/[^0-9.-]/g,''))||0), 0));
+  const grandTotal = (document.getElementById('grand-total')||{}).textContent || 'Rs 0.00';
+  const costPerPole = (document.getElementById('cost-per-pole')||{}).textContent || 'Rs 0.00';
+
+  return { site, month, prodRows, matRows, labRows, ohRows, materialsTotal, labourTotal, overheadsTotal, grandTotal, costPerPole };
+}
+
+document.getElementById('download-pdf-btn').addEventListener('click', function(){
+  const btn = document.getElementById('download-pdf-btn');
+  const originalLabel = btn.textContent;
+
+  if(typeof window.jspdf === 'undefined'){
+    // Fallback in case the PDF library failed to load (e.g. offline use)
+    window.print();
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Generating PDF…';
+
+  const data = getPdfReportData();
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:'mm', format:'a4' });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const marginX = 15;
+  let y = 18;
+
+  // ---- Header ----
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(9);
+  doc.setTextColor(90,90,90);
+  doc.text('SENAKA BUILDERS (PVT) LTD', pageWidth/2, y, { align:'center' });
+  y += 7;
+  doc.setFontSize(16);
+  doc.setTextColor(20,20,20);
+  doc.text('PS Pole Manufacturing Cost Computation', pageWidth/2, y, { align:'center' });
+  y += 4;
+  doc.setDrawColor(180,150,90);
+  doc.setLineWidth(0.6);
+  doc.line(pageWidth/2 - 16, y, pageWidth/2 + 16, y);
+  y += 8;
+
+  // ---- Site / Month ----
+  doc.setFontSize(10.5);
+  doc.setFont('helvetica','normal');
+  doc.setTextColor(0,0,0);
+  doc.text(`Site: ${data.site}`, marginX, y);
+  doc.text(`Month: ${data.month}`, pageWidth - marginX, y, { align:'right' });
+  y += 6;
+
+  // ---- Products & Pole Qty ----
+  doc.autoTable({
+    startY: y,
+    margin: { left: marginX, right: marginX },
+    head: [['Product','Pole Qty']],
+    body: data.prodRows,
+    theme: 'grid',
+    styles: { fontSize: 9.5, cellPadding: 2.2, lineColor: [0,0,0], lineWidth: 0.15, textColor: [0,0,0] },
+    headStyles: { fillColor: [235,235,235], textColor: [0,0,0], fontStyle: 'bold' }
+  });
+  y = doc.lastAutoTable.finalY + 7;
+
+  // ---- Materials ----
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(11);
+  doc.text('Materials', marginX, y - 2);
+  doc.autoTable({
+    startY: y,
+    margin: { left: marginX, right: marginX },
+    head: [['Material','UOM','Qty','Rate (Rs)','Value (Rs)']],
+    body: data.matRows,
+    theme: 'grid',
+    styles: { fontSize: 9, cellPadding: 2.2, lineColor: [0,0,0], lineWidth: 0.15, textColor: [0,0,0] },
+    headStyles: { fillColor: [235,235,235], textColor: [0,0,0], fontStyle: 'bold' },
+    columnStyles: { 2:{halign:'right'}, 3:{halign:'right'}, 4:{halign:'right'} }
+  });
+  y = doc.lastAutoTable.finalY + 5;
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(10.5);
+  doc.text(`Materials Total: ${data.materialsTotal}`, pageWidth - marginX, y, { align:'right' });
+  y += 9;
+
+  // ---- Labour ----
+  doc.setFontSize(11);
+  doc.text('Labour', marginX, y - 2);
+  doc.autoTable({
+    startY: y,
+    margin: { left: marginX, right: marginX },
+    head: [['Item','Value (Rs)']],
+    body: data.labRows,
+    theme: 'grid',
+    styles: { fontSize: 9.5, cellPadding: 2.2, lineColor: [0,0,0], lineWidth: 0.15, textColor: [0,0,0] },
+    headStyles: { fillColor: [235,235,235], textColor: [0,0,0], fontStyle: 'bold' },
+    columnStyles: { 0:{cellWidth:80}, 1:{cellWidth:100, halign:'right'} }
+  });
+  y = doc.lastAutoTable.finalY + 5;
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(10.5);
+  doc.text(`Labour Total: ${data.labourTotal}`, pageWidth - marginX, y, { align:'right' });
+  y += 9;
+
+  // ---- Overheads ----
+  doc.setFontSize(11);
+  doc.text('Overheads', marginX, y - 2);
+  doc.autoTable({
+    startY: y,
+    margin: { left: marginX, right: marginX },
+    head: [['Item','Value (Rs)']],
+    body: data.ohRows,
+    theme: 'grid',
+    styles: { fontSize: 9.5, cellPadding: 2.2, lineColor: [0,0,0], lineWidth: 0.15, textColor: [0,0,0] },
+    headStyles: { fillColor: [235,235,235], textColor: [0,0,0], fontStyle: 'bold' },
+    columnStyles: { 0:{cellWidth:80}, 1:{cellWidth:100, halign:'right'} }
+  });
+  y = doc.lastAutoTable.finalY + 5;
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(10.5);
+  doc.text(`Overheads Total: ${data.overheadsTotal}`, pageWidth - marginX, y, { align:'right' });
+  y += 9;
+
+  // ---- Grand total ----
+  if(y > doc.internal.pageSize.getHeight() - 35){ doc.addPage(); y = 20; }
+  doc.setFillColor(235,235,235);
+  doc.setDrawColor(0,0,0);
+  doc.rect(marginX, y - 6, pageWidth - marginX*2, 10, 'FD');
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(11.5);
+  doc.text('Grand Total', marginX + 3, y);
+  doc.text(data.grandTotal, pageWidth - marginX - 3, y, { align:'right' });
+  y += 11;
+
+  doc.setFillColor(235,235,235);
+  doc.rect(marginX, y - 6, pageWidth - marginX*2, 10, 'FD');
+  doc.text('Actual Cost Per Pole', marginX + 3, y);
+  doc.text(data.costPerPole, pageWidth - marginX - 3, y, { align:'right' });
+
+  const safe = s => String(s).trim().replace(/[^a-zA-Z0-9]+/g,'_');
+  const filename = `PS_Pole_Cost_${safe(data.site)}_${safe(data.month)}.pdf`;
+  doc.save(filename);
+
+  btn.disabled = false;
+  btn.textContent = originalLabel;
+});
+</script>
+</body>
+</html>
